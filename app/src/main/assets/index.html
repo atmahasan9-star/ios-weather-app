@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17264b">
+  <title>آب‌وهوا</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="sky-glow glow-one"></div>
+  <div class="sky-glow glow-two"></div>
+  <main class="app-shell">
+    <header class="topbar">
+      <button class="icon-button" id="locationButton" aria-label="موقعیت من"><span class="location-icon">⌖</span></button>
+      <div class="brand"><span class="brand-mark">☼</span><span>آب‌وهوا</span></div>
+      <button class="icon-button" id="searchButton" aria-label="جست‌وجوی شهر"><span class="search-icon"></span></button>
+    </header>
+
+    <section class="search-panel hidden" id="searchPanel">
+      <input id="cityInput" type="search" placeholder="نام شهر را وارد کنید..." autocomplete="off">
+      <button id="submitSearch">جست‌وجو</button>
+      <p class="search-error hidden" id="searchError"></p>
+    </section>
+
+    <section class="hero">
+      <div class="location-name" id="locationName">تهران</div>
+      <div class="date-line" id="dateLine">امروز</div>
+      <div class="temperature-row">
+        <div class="temperature" id="temperature">--<span>°</span></div>
+        <div class="weather-symbol" id="weatherIcon">☀️</div>
+      </div>
+      <div class="condition" id="condition">در حال دریافت وضعیت...</div>
+      <div class="feels-like" id="feelsLike">دمای احساسی --°</div>
+      <div class="high-low"><span>بیشینه <b id="high">--°</b></span><i></i><span>کمینه <b id="low">--°</b></span></div>
+    </section>
+
+    <section class="glass-card hourly-card">
+      <div class="section-heading"><span>پیش‌بینی ساعتی</span><span class="muted" id="hourlyCaption">۲۴ ساعت آینده</span></div>
+      <div class="hourly-list" id="hourlyList"></div>
+    </section>
+
+    <section class="glass-card forecast-card">
+      <div class="section-heading"><span>پیش‌بینی ۷ روزه</span><span class="muted">روزانه</span></div>
+      <div id="dailyList" class="daily-list"></div>
+    </section>
+
+    <section class="details-grid">
+      <article class="glass-card detail-card">
+        <div class="detail-title"><span>💧</span> رطوبت</div>
+        <div class="detail-value" id="humidity">--<small>%</small></div>
+        <div class="detail-note" id="humidityNote">رطوبت نسبی هوا</div>
+        <div class="meter"><span id="humidityMeter"></span></div>
+      </article>
+      <article class="glass-card detail-card">
+        <div class="detail-title"><span>🌬️</span> باد</div>
+        <div class="detail-value" id="wind">--<small> km/h</small></div>
+        <div class="detail-note" id="windNote">جهت باد --</div>
+        <div class="compass"><span id="windArrow">↑</span><small>N</small></div>
+      </article>
+      <article class="glass-card detail-card">
+        <div class="detail-title"><span>☀️</span> شاخص UV</div>
+        <div class="detail-value" id="uv">--</div>
+        <div class="detail-note" id="uvNote">در حال بررسی</div>
+        <div class="meter uv-meter"><span id="uvMeter"></span></div>
+      </article>
+      <article class="glass-card detail-card">
+        <div class="detail-title"><span>🌧️</span> بارش</div>
+        <div class="detail-value" id="precipitation">--<small> mm</small></div>
+        <div class="detail-note">احتمال بارش امروز</div>
+        <div class="rain-chance"><span id="rainChance">--%</span><span class="rain-cloud">☁︎</span></div>
+      </article>
+      <article class="glass-card detail-card">
+        <div class="detail-title"><span>🌅</span> طلوع آفتاب</div>
+        <div class="detail-value compact" id="sunrise">--:--</div>
+        <div class="detail-note">طلوع خورشید</div>
+        <div class="sun-path"><span>☀</span></div>
+      </article>
+      <article class="glass-card detail-card">
+        <div class="detail-title"><span>🌇</span> غروب آفتاب</div>
+        <div class="detail-value compact" id="sunset">--:--</div>
+        <div class="detail-note">غروب خورشید</div>
+        <div class="sun-path"><span>☾</span></div>
+      </article>
+      <article class="glass-card detail-card">
+        <div class="detail-title"><span>◉</span> دید افقی</div>
+        <div class="detail-value" id="visibility">--<small> km</small></div>
+        <div class="detail-note">میزان دید در هوا</div>
+        <div class="visibility-dots">● ● ● ● ●</div>
+      </article>
+      <article class="glass-card detail-card">
+        <div class="detail-title"><span>⌁</span> فشار هوا</div>
+        <div class="detail-value" id="pressure">--<small> hPa</small></div>
+        <div class="detail-note">فشار سطح دریا</div>
+        <div class="pressure-line">⌁⌁⌁⌁⌁</div>
+      </article>
+    </section>
+
+    <footer><span>داده‌های هواشناسی از Open-Meteo</span><button id="refreshButton">به‌روزرسانی ↻</button></footer>
+    <p class="status-message hidden" id="statusMessage"></p>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
