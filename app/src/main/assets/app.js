@@ -1,7 +1,7 @@
 const API = "https://api.open-meteo.com/v1/forecast";
 const GEOCODING = "https://geocoding-api.open-meteo.com/v1/search";
 const $ = (id) => document.getElementById(id);
-let place = { name: "تهران", latitude: 35.6892, longitude: 51.389, country: "ایران" };
+let place = { name: "رشت", latitude: 37.2808, longitude: 49.5832, country: "ایران" };
 let weather = null;
 const faNumber = (value) => Number(value).toLocaleString("fa-IR");
 const round = (value) => Math.round(Number(value));
@@ -41,7 +41,7 @@ async function loadWeather() {
       hourly: "temperature_2m,precipitation_probability,weather_code,visibility",
       daily: "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max,precipitation_sum",
       timezone: "auto",
-      forecast_days: "7"
+      forecast_days: "10"
     }).toString();
     const response = await fetch(url);
     if (!response.ok) throw new Error("دریافت اطلاعات هواشناسی با خطا روبه‌رو شد.");
