@@ -14,7 +14,10 @@
     <header class="topbar">
       <button class="icon-button" id="locationButton" aria-label="موقعیت من"><span class="location-icon">⌖</span></button>
       <div class="brand"><span class="brand-mark">☼</span><span>آب‌وهوا</span></div>
-      <button class="icon-button" id="searchButton" aria-label="جست‌وجوی شهر"><span class="search-icon"></span></button>
+      <div class="top-actions">
+        <button class="icon-button" id="soundButton" aria-label="فعال کردن صدای ملایم" aria-pressed="false"><span id="soundIcon"></span></button>
+        <button class="icon-button" id="searchButton" aria-label="جست‌وجوی شهر"><span class="search-icon"></span></button>
+      </div>
     </header>
 
     <section class="search-panel hidden" id="searchPanel">
@@ -96,7 +99,7 @@
       </article>
     </section>
 
-    <footer><span>داده‌های هواشناسی از Open-Meteo</span><button id="refreshButton">به‌روزرسانی ↻</button></footer>
+    <footer><span>تازه‌سازی خودکار هر ۱۵ دقیقه · Open-Meteo</span><button id="refreshButton">به‌روزرسانی ↻</button></footer>
     <p class="status-message hidden" id="statusMessage"></p>
   </main>
   <script src="app.js"></script>

@@ -3,19 +3,57 @@ const GEOCODING = "https://geocoding-api.open-meteo.com/v1/search";
 const $ = (id) => document.getElementById(id);
 let place = { name: "رشت", latitude: 37.2808, longitude: 49.5832, country: "ایران" };
 let weather = null;
+let refreshInProgress = false;
+let lastSuccessfulUpdate = 0;
+let soundEnabled = false;
 const faNumber = (value) => Number(value).toLocaleString("fa-IR");
 const round = (value) => Math.round(Number(value));
 const celsius = (value) => `${faNumber(round(value))}°`;
+
+function weatherIconSvg(code, isDay = true) {
+  const sun = '<g class="sun-rays" stroke="#ffd978" stroke-width="2.5" stroke-linecap="round"><path d="M32 5v5M32 54v5M5 32h5M54 32h5M13 13l4 4M47 47l4 4M51 13l-4 4M17 47l-4 4"/></g><circle cx="32" cy="32" r="10" fill="#ffd978"/>';
+  const moon = '<path d="M43 13a21 21 0 1 0 8 37A23 23 0 0 1 43 13Z" fill="#d5ddff"/><circle cx="22" cy="17" r="1.5" fill="#d5ddff"/><circle cx="13" cy="30" r="1" fill="#d5ddff"/>';
+  const cloud = '<path d="M18 45h28a10 10 0 0 0 0-20 15 15 0 0 0-29-2 11 11 0 0 0 1 22Z" fill="#d7e6ff"/>';
+  let contents;
+  let iconClass;
+  if (code === 0) {
+    contents = isDay ? sun : moon;
+    iconClass = isDay ? "icon-sun" : "icon-moon";
+  } else if ([1, 2].includes(code)) {
+    contents = `<g transform="translate(9 -9) scale(.72)">${sun}</g>${cloud}`;
+    iconClass = "icon-partly-cloudy";
+  } else if (code === 3) {
+    contents = cloud;
+    iconClass = "icon-cloudy";
+  } else if ([45, 48].includes(code)) {
+    contents = '<path d="M13 25h38M9 34h40M15 43h36" stroke="#d7e6ff" stroke-width="4" stroke-linecap="round"/>';
+    iconClass = "icon-fog";
+  } else if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) {
+    contents = `${cloud}<path class="rain-lines" d="m23 49-3 7m14-7-3 7m14-7-3 7" stroke="#8fd3ff" stroke-width="3" stroke-linecap="round"/>`;
+    iconClass = "icon-rain";
+  } else if ([71, 73, 75, 77, 85, 86].includes(code)) {
+    contents = `${cloud}<g fill="#b9e6ff"><circle cx="22" cy="53" r="2.5"/><circle cx="33" cy="57" r="2.5"/><circle cx="45" cy="52" r="2.5"/></g>`;
+    iconClass = "icon-snow";
+  } else if ([95, 96, 99].includes(code)) {
+    contents = `${cloud}<path d="m35 43-8 12h7l-3 9 12-15h-7l4-6Z" fill="#ffd978"/>`;
+    iconClass = "icon-storm";
+  } else {
+    contents = sun;
+    iconClass = "icon-sun";
+  }
+  return `<svg class="weather-icon-svg ${iconClass}" viewBox="0 0 64 64" aria-hidden="true">${contents}</svg>`;
+}
+
 const weatherInfo = (code, isDay = true) => {
-  if (code === 0) return { text: "آسمان صاف", icon: isDay ? "☀️" : "🌙" };
-  if ([1, 2].includes(code)) return { text: code === 1 ? "کمی ابری" : "نیمه‌ابری", icon: isDay ? "🌤️" : "☁️" };
-  if (code === 3) return { text: "ابری", icon: "☁️" };
-  if ([45, 48].includes(code)) return { text: "مه‌آلود", icon: "🌫️" };
-  if ([51, 53, 55, 56, 57].includes(code)) return { text: "نم‌نم باران", icon: "🌦️" };
-  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return { text: "بارانی", icon: "🌧️" };
-  if ([71, 73, 75, 77, 85, 86].includes(code)) return { text: "برفی", icon: "❄️" };
-  if ([95, 96, 99].includes(code)) return { text: "رعدوبرق", icon: "⛈️" };
-  return { text: "وضعیت نامشخص", icon: "🌡️" };
+  if (code === 0) return { text: "آسمان صاف", icon: weatherIconSvg(code, isDay) };
+  if ([1, 2].includes(code)) return { text: code === 1 ? "کمی ابری" : "نیمه‌ابری", icon: weatherIconSvg(code, isDay) };
+  if (code === 3) return { text: "ابری", icon: weatherIconSvg(code, isDay) };
+  if ([45, 48].includes(code)) return { text: "مه‌آلود", icon: weatherIconSvg(code, isDay) };
+  if ([51, 53, 55, 56, 57].includes(code)) return { text: "نم‌نم باران", icon: weatherIconSvg(code, isDay) };
+  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return { text: "بارانی", icon: weatherIconSvg(code, isDay) };
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return { text: "برفی", icon: weatherIconSvg(code, isDay) };
+  if ([95, 96, 99].includes(code)) return { text: "رعدوبرق", icon: weatherIconSvg(code, isDay) };
+  return { text: "وضعیت نامشخص", icon: weatherIconSvg(code, isDay) };
 };
 const dayName = (date, index) => {
   if (index === 0) return "امروز";
@@ -30,6 +68,8 @@ const formatTime = (iso) => {
 const setText = (id, value) => { $(id).textContent = value; };
 
 async function loadWeather() {
+  if (refreshInProgress) return;
+  refreshInProgress = true;
   const status = $("statusMessage");
   status.classList.add("hidden");
   try {
@@ -47,9 +87,12 @@ async function loadWeather() {
     if (!response.ok) throw new Error("دریافت اطلاعات هواشناسی با خطا روبه‌رو شد.");
     weather = await response.json();
     renderWeather(weather);
+    lastSuccessfulUpdate = Date.now();
   } catch (error) {
     status.textContent = error.message || "اتصال به اینترنت برقرار نیست. دوباره تلاش کنید.";
     status.classList.remove("hidden");
+  } finally {
+    refreshInProgress = false;
   }
 }
 
@@ -64,7 +107,7 @@ function renderWeather(data) {
   setText("locationName", place.name);
   setText("dateLine", new Intl.DateTimeFormat("fa-IR", { weekday: "long", day: "numeric", month: "long" }).format(new Date(`${currentDate}T12:00:00`)));
   $("temperature").innerHTML = `${faNumber(round(current.temperature_2m))}<span>°</span>`;
-  setText("weatherIcon", info.icon);
+  $("weatherIcon").innerHTML = info.icon;
   setText("condition", info.text);
   setText("feelsLike", `دمای احساسی ${celsius(current.apparent_temperature)}`);
   setText("high", celsius(daily.temperature_2m_max[0]));
@@ -112,6 +155,7 @@ function renderDaily(daily) {
   for (let i = 0; i < daily.time.length; i++) {
     const row = document.createElement("div");
     row.className = "day-row";
+    row.style.animationDelay = `${i * 35}ms`;
     const info = weatherInfo(daily.weather_code[i]);
     const left = ((daily.temperature_2m_min[i] - min) / Math.max(1, max - min)) * 65;
     const width = Math.max(12, ((daily.temperature_2m_max[i] - daily.temperature_2m_min[i]) / Math.max(1, max - min)) * 65 + 18);
@@ -158,6 +202,34 @@ function locateMe() {
   }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 });
 }
 
+function updateSoundButton() {
+  $("soundButton").setAttribute("aria-pressed", String(soundEnabled));
+  $("soundButton").setAttribute("aria-label", soundEnabled ? "خاموش کردن صدای ملایم" : "فعال کردن صدای ملایم");
+  $("soundIcon").innerHTML = soundEnabled
+    ? '<svg class="speaker-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Zm12-1a4 4 0 0 1 0 6m2-9a7 7 0 0 1 0 12"/></svg>'
+    : '<svg class="speaker-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Zm12 1 5 5m0-5-5 5"/></svg>';
+}
+
+function playRefreshSound() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!soundEnabled || !AudioContextClass) return;
+  const context = new AudioContextClass();
+  const oscillator = context.createOscillator();
+  const volume = context.createGain();
+  const now = context.currentTime;
+  oscillator.type = "sine";
+  oscillator.frequency.setValueAtTime(660, now);
+  oscillator.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+  volume.gain.setValueAtTime(0.0001, now);
+  volume.gain.exponentialRampToValueAtTime(0.018, now + 0.02);
+  volume.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+  oscillator.connect(volume);
+  volume.connect(context.destination);
+  oscillator.start(now);
+  oscillator.stop(now + 0.19);
+  oscillator.onended = () => context.close();
+}
+
 $("searchButton").addEventListener("click", () => {
   $("searchPanel").classList.toggle("hidden");
   if (!$("searchPanel").classList.contains("hidden")) $("cityInput").focus();
@@ -165,5 +237,20 @@ $("searchButton").addEventListener("click", () => {
 $("submitSearch").addEventListener("click", searchCity);
 $("cityInput").addEventListener("keydown", (event) => { if (event.key === "Enter") searchCity(); });
 $("locationButton").addEventListener("click", locateMe);
-$("refreshButton").addEventListener("click", loadWeather);
+$("soundButton").addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+  updateSoundButton();
+});
+$("refreshButton").addEventListener("click", () => {
+  playRefreshSound();
+  loadWeather();
+});
+window.setInterval(() => {
+  if (document.visibilityState === "visible") loadWeather();
+}, 15 * 60 * 1000);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && Date.now() - lastSuccessfulUpdate >= 5 * 60 * 1000) loadWeather();
+});
+window.addEventListener("online", loadWeather);
+updateSoundButton();
 loadWeather();
